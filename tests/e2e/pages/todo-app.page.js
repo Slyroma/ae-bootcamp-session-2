@@ -13,7 +13,8 @@ class TodoAppPage {
   }
 
   async waitForItemsToLoad() {
-    await expect(this.page.getByRole('button', { name: 'Delete' }).first()).toBeVisible();
+    await expect(this.page.getByText('Loading data...')).toHaveCount(0);
+    await expect(this.page.getByRole('heading', { name: 'Items from Database' })).toBeVisible();
   }
 
   async addItem(name) {
@@ -23,9 +24,13 @@ class TodoAppPage {
   }
 
   async deleteItem(name) {
-    const itemRow = this.page.locator('li').filter({ hasText: name });
+    const itemRow = this.getItemRow(name);
     await itemRow.getByRole('button', { name: 'Delete' }).click();
     await expect(this.page.getByText(name)).toHaveCount(0);
+  }
+
+  getItemRow(name) {
+    return this.page.locator('li').filter({ hasText: name });
   }
 }
 

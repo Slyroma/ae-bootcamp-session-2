@@ -1,4 +1,4 @@
-const { test } = require('@playwright/test');
+const { expect, test } = require('@playwright/test');
 const { TodoAppPage } = require('./pages/todo-app.page');
 
 test('user can add and delete a todo item', async ({ page }) => {
@@ -8,5 +8,7 @@ test('user can add and delete a todo item', async ({ page }) => {
   await todoAppPage.goto();
   await todoAppPage.waitForItemsToLoad();
   await todoAppPage.addItem(itemName);
+  await expect(todoAppPage.getItemRow(itemName)).toBeVisible();
   await todoAppPage.deleteItem(itemName);
+  await expect(todoAppPage.getItemRow(itemName)).toHaveCount(0);
 });

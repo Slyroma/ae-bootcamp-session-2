@@ -1,18 +1,33 @@
 const { spawn } = require('child_process');
+const net = require('net');
 const path = require('path');
 
 const backendRoot = path.resolve(__dirname, '..', '..');
 const serverPath = path.join(backendRoot, 'src', 'index.js');
-const port = 3131;
-const baseUrl = `http://127.0.0.1:${port}`;
+const startupAttempts = 60;
+const startupIntervalMs = 500;
+const beforeAllTimeoutMs = startupAttempts * startupIntervalMs + 15000;
 
 let serverProcess;
 let serverOutput = '';
+let baseUrl;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const getAvailablePort = () =>
+  new Promise((resolve, reject) => {
+    const server = net.createServer();
+
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+
+    server.on('error', reject);
+  });
+
 const waitForServer = async () => {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  for (let attempt = 0; attempt < startupAttempts; attempt += 1) {
     try {
       const response = await fetch(baseUrl);
       if (response.ok) {
@@ -22,13 +37,16 @@ const waitForServer = async () => {
       // Server is still starting.
     }
 
-    await wait(500);
+    await wait(startupIntervalMs);
   }
 
   throw new Error(`Backend server did not start on ${baseUrl}\n${serverOutput}`);
 };
 
 beforeAll(async () => {
+  const port = await getAvailablePort();
+  baseUrl = `http://127.0.0.1:${port}`;
+
   serverProcess = spawn(process.execPath, [serverPath], {
     cwd: backendRoot,
     env: { ...process.env, PORT: String(port) },
@@ -44,7 +62,7 @@ beforeAll(async () => {
   });
 
   await waitForServer();
-}, 35000);
+}, beforeAllTimeoutMs);
 
 afterAll(async () => {
   if (!serverProcess || serverProcess.killed) {
