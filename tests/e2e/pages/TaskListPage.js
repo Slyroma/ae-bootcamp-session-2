@@ -34,7 +34,7 @@ class TaskListPage {
   }
 
   async completeTask(name) {
-    await this.page.getByRole('checkbox', { name: `Mark complete: ${name}` }).check();
+    await this.page.getByRole('checkbox', { name: `Mark complete: ${name}` }).click();
     await this.page.getByRole('checkbox', { name: `Mark incomplete: ${name}` }).waitFor();
   }
 
